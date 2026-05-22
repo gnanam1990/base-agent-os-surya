@@ -2,16 +2,51 @@
 
 > Autonomous yield strategist on Base. Part of the Base Agent OS.
 
-![status](https://img.shields.io/badge/status-building-yellow)
+![status](https://img.shields.io/badge/status-live-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 ## Endpoints
 
-To be filled in after Stage 09 (or equivalent).
+| Route | Method | Price | Description |
+|-------|--------|-------|-------------|
+| `/health` | GET | Free | Health check |
+| `/openapi.json` | GET | Free | OpenAPI spec |
+| `/api/strategies/preview` | POST | Free | Preview allocations |
+| `/api/strategies/confirm` | POST | $10 | Confirm strategy |
+| `/api/strategies/:id/delegate` | POST | Free | Delegate to Safe |
+| `/api/strategies/:id/revoke` | POST | Free | Revoke strategy |
+| `/api/strategies/:id` | GET | Free | Get strategy state |
+| `/api/discover` | GET | $0.50 | Yield opportunities |
+| `/api/discover/backtest` | GET | $2.00 | Yield + backtest |
 
 ## On-chain
 
 - **SuryaRegistry** - [0xPLACEHOLDER](https://basescan.org/address/0xPLACEHOLDER#code) (pending deployment)
+
+## Supported Venues
+
+- Aerodrome Finance (DEX LP)
+- Morpho Blue (Lending)
+- Aave V3 (Lending)
+- Pendle (Yield Trading)
+- Beefy Finance (Auto-compounding)
+- ExtraFi (Leveraged Farming)
+
+## Architecture
+
+```
+┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+│  Discovery  │────▶│  Optimizer  │────▶│  Executor   │
+│  6 venues   │     │  Allocation │     │  Rebalance  │
+└─────────────┘     └─────────────┘     └─────────────┘
+       │                   │                   │
+       └───────────────────┴───────────────────┘
+                           │
+                    ┌──────┴──────┐
+                    │   Registry  │
+                    │  (on-chain) │
+                    └─────────────┘
+```
 
 ## Part of the Base Agent OS
 
