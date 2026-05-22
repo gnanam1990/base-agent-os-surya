@@ -1,0 +1,16 @@
+{
+  "name": "@surya/optimizer",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest"
+  },
+  "dependencies": {
+    "@surya/core": "workspace:*",
+    "@surya/discovery": "workspace:*"
+  },
+  "devDependencies": { "typescript": "^5.4.0", "vitest": "^2.1.0" }
+}
