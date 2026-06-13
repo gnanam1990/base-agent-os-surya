@@ -1,5 +1,8 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { paymentMiddleware } from 'x402-hono';
+import { facilitator } from '@coinbase/x402';
+import type { Address } from 'viem';
 import { StrategySchema, YieldOptSchema } from '@surya/core';
 import { discoverAll } from '@surya/discovery';
 import { optimize, blendedAPR } from '@surya/optimizer';
@@ -7,6 +10,55 @@ import { optimize, blendedAPR } from '@surya/optimizer';
 const app = new Hono();
 
 app.use('*', cors());
+
+// ──────────────────────────────────────────────────────────────────────────
+// x402 payment gating
+//
+// The paid endpoints below MUST NOT be served for free. We fail closed: if no
+// receiving wallet is configured the server refuses to start rather than
+// silently leaving paid routes open.
+// ──────────────────────────────────────────────────────────────────────────
+const payTo = process.env.AGENT_WALLET;
+if (!payTo || !/^0x[a-fA-F0-9]{40}$/.test(payTo)) {
+  throw new Error(
+    'AGENT_WALLET must be set to a valid 0x address to receive x402 payments. ' +
+      'Refusing to start with unpaid paid endpoints.',
+  );
+}
+
+// Verification/settlement on Base mainnet via the CDP facilitator requires
+// CDP_API_KEY_ID and CDP_API_KEY_SECRET. Fail closed if they are missing so we
+// never accept payments we cannot verify.
+if (!process.env.CDP_API_KEY_ID || !process.env.CDP_API_KEY_SECRET) {
+  throw new Error(
+    'CDP_API_KEY_ID and CDP_API_KEY_SECRET must be set for x402 payment ' +
+      'verification on Base mainnet. Refusing to start.',
+  );
+}
+
+app.use(
+  paymentMiddleware(
+    payTo as Address,
+    {
+      'POST /api/strategies/confirm': {
+        price: '$10.00',
+        network: 'base',
+        config: { description: 'Confirm and register a yield strategy' },
+      },
+      'GET /api/discover': {
+        price: '$0.50',
+        network: 'base',
+        config: { description: 'Discover yield opportunities' },
+      },
+      'GET /api/discover/backtest': {
+        price: '$2.00',
+        network: 'base',
+        config: { description: 'Discover yield opportunities with backtest' },
+      },
+    },
+    facilitator,
+  ),
+);
 
 // Health check
 app.get('/health', (c) => {
